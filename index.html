@@ -2,278 +2,354 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Matcha Study Timer 🍵</title>
-  <!-- Google Font -->
+  
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
 
   <style>
-    /* 🎨 Matcha color palette */
+    /* 🎨 PALETTE */
     :root {
-      --matcha: #7bb661;
-      --deep-matcha: #6b8e23;
-      --cream: #f8f7f4;
-      --ice: #e6f0e1;
-      --ink: #243220;
+      --ebony: #414833;       
+      --reseda: #737A5D;      
+      --sage: #A4AC86;        
+      --dun: #CCBFA3;         
+      --bone: #EBE3D2;        
+      --white: #ffffff;
     }
 
     * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; }
+    
+    html, body { 
+      height: 100%; 
+      margin: 0; 
+      padding: 0;
+    }
 
-    /* 🌿 Background + typography */
+    /* 🌿 BACKGROUND */
     body {
-      font-family: "Poppins", system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-      background:
-        radial-gradient(1200px 800px at 70% -10%, var(--ice), transparent 60%),
-        radial-gradient(1000px 1000px at -10% 110%, #eef6ea, transparent 50%),
-        var(--cream);
-      color: var(--ink);
-      display: grid;
-      place-items: center;
-    }
-
-    /* 📦 Main card */
-    .card {
-      width: min(680px, 92vw);
-      background: #ffffffee;
-      backdrop-filter: blur(8px);
-      border-radius: 28px;
-      box-shadow: 0 20px 60px rgba(0,0,0,.12);
-      padding: 28px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    /* 🍵 Top “drip matcha” shape */
-    .card::before {
-      content: "";
-      position: absolute;
-      inset: -80px -40px auto -40px;
-      height: 180px;
-      background:
-        radial-gradient(60px 80px at 12% 60%, rgba(0,0,0,.06), transparent 45%),
-        radial-gradient(70px 90px at 45% 75%, rgba(0,0,0,.05), transparent 45%),
-        linear-gradient(180deg, var(--matcha), var(--deep-matcha));
-      clip-path: path("M0,0 L1000,0 L1000,60 C900,120 820,90 720,130 C640,160 600,150 520,170 C460,185 380,160 320,170 C240,185 220,165 160,150 C110,138 80,160 0,140 Z");
-      opacity: .14;
-    }
-
-    /* 🟩 Header: cup + title */
-    header {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 10px;
-    }
-
-    .cup {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: conic-gradient(from 200deg, var(--deep-matcha), var(--matcha));
-      position: relative;
-      box-shadow: inset 0 0 0 6px #fff, 0 6px 16px rgba(0,0,0,.15);
-    }
-
-    .cup::after {
-      content: "";
-      position: absolute;
-      inset: 60% 6px 6px;
-      background: var(--cream);
-      border-radius: 12px;
-      opacity: .9;
-    }
-
-    h1 {
-      font-size: 1.25rem;
-      margin: 0;
-      font-weight: 600;
-    }
-
-    .subtitle {
-      font-size: .9rem;
-      color: #3b5535;
-      opacity: .8;
-    }
-
-    /* 🧩 Layout */
-    .layout {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 20px;
-    }
-    @media (min-width: 720px) {
-      .layout { grid-template-columns: 1fr 1fr; }
-    }
-
-    /* ⏱ Timer face */
-    .face {
-      display: grid;
-      place-items: center;
-      background: linear-gradient(180deg, #fff, #f6fbf3);
-      border-radius: 24px;
-      padding: 24px;
-      position: relative;
-      min-height: 320px;
-      box-shadow: inset 0 0 0 1px #eef3ea;
-    }
-
-    /* Center fix 🟢 */
-    .ring {
-      width: 260px;
-      height: 260px;
-      position: relative;
+      font-family: "Quicksand", sans-serif;
+      background-color: var(--bone);
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(164, 172, 134, 0.4) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(204, 191, 163, 0.4) 0%, transparent 40%);
+      color: var(--ebony);
       display: flex;
       align-items: center;
       justify-content: center;
+      /* Padding prevents card from touching edges on mobile */
+      padding: 20px; 
     }
 
-    .ring svg {
+    /* 📦 MAIN CARD (Responsive Fixes) */
+    .card {
+      width: 100%;
+      max-width: 480px; /* Perfect width for both phone & desktop */
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px); /* For Safari */
+      border-radius: 40px;
+      border: 3px solid #fff;
+      box-shadow: 0 20px 50px rgba(65, 72, 51, 0.15);
+      padding: 30px;
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+      transition: transform 0.3s ease;
+    }
+
+    /* 🍵 DRIP EFFECT (Fixed Top) */
+    .card::before {
+      content: "";
+      position: absolute;
+      top: -70px; 
+      left: -20%; 
+      right: -20%;
+      height: 180px;
+      background: var(--sage);
+      opacity: 0.25;
+      /* Smooth curve drip */
+      border-radius: 50%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* HEADER: Side-by-side layout for better space */
+    header {
+      position: relative;
+      z-index: 1;
+      margin-bottom: 25px;
+      display: flex;
+      flex-direction: row; /* Side by side */
+      align-items: center;
+      justify-content: center; /* Center the whole block */
+      gap: 15px;
+      text-align: left;
+    }
+
+    .cup {
+      font-size: 2.5rem;
+      background: var(--white);
+      min-width: 65px;
+      height: 65px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 15px rgba(65, 72, 51, 0.1);
+      border: 3px solid var(--bone);
+    }
+
+    .header-text h1 {
+      font-size: 1.5rem;
+      margin: 0;
+      color: var(--ebony);
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--reseda);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    /* 🧩 LAYOUT */
+    .layout {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+    }
+
+    /* ⏱ TIMER SECTION */
+    .timer-container {
+      background: #fff;
+      border-radius: 35px;
+      padding: 20px;
+      box-shadow: inset 0 0 20px rgba(164, 172, 134, 0.15);
+      border: 2px solid rgba(255,255,255,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .ring-wrapper {
+      /* Responsive Size: Grows but stops at 260px */
+      width: min(260px, 100%);
+      aspect-ratio: 1 / 1; 
+      position: relative;
+    }
+
+    .ring-wrapper svg {
       width: 100%;
       height: 100%;
-      display: block;
+      transform: rotate(-90deg);
     }
 
-    .time {
+    /* SVG Circles */
+    .circle-bg {
+      fill: none;
+      stroke: var(--bone);
+      stroke-width: 10;
+    }
+
+    .circle-progress {
+      fill: none;
+      stroke: var(--sage);
+      stroke-width: 10;
+      stroke-linecap: round;
+      stroke-dasharray: 660; 
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.5s ease;
+    }
+
+    .time-display {
       position: absolute;
       inset: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      text-align: center;
     }
 
-    .big {
-      font-size: 64px;
-      letter-spacing: 1px;
-      color: var(--deep-matcha);
+    .big-time {
+      font-size: clamp(2.5rem, 10vw, 3.5rem); /* Scales with screen */
+      font-weight: 700;
+      color: var(--ebony);
       line-height: 1;
     }
 
-    .mode {
-      font-size: .95rem;
-      margin-top: 6px;
-      color: #4b6a41;
+    .mode-label {
+      font-size: 0.9rem;
+      color: var(--reseda);
+      margin-top: 8px;
+      background: var(--bone);
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-weight: 700;
     }
 
-    /* 🎛 Controls */
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    button {
-      appearance: none;
-      border: none;
-      cursor: pointer;
-      border-radius: 14px;
-      padding: 12px 16px;
-      font-weight: 600;
-      background: var(--matcha);
-      color: #fff;
-      box-shadow: 0 6px 14px rgba(107,142,35,.25);
-      transition: transform .04s ease, box-shadow .2s ease, background .2s ease;
-    }
-
-    button:hover { filter: saturate(1.1); }
-    button:active { transform: translateY(1px); }
-    .ghost { background: #eef6ea; color: #25501f; box-shadow: none; }
-
-    /* Inputs */
-    .grid {
+    /* 🎛 SETTINGS & CONTROLS */
+    .settings {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 15px;
+      margin-bottom: 20px;
     }
 
     label {
-      font-size: .85rem;
-      color: #476042;
       display: block;
+      font-size: 0.8rem;
+      color: var(--reseda);
       margin-bottom: 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
 
     input[type="number"] {
       width: 100%;
       padding: 12px;
-      border-radius: 12px;
-      border: 1px solid #e4ecdf;
+      border-radius: 18px;
+      border: 2px solid var(--bone);
+      background: #fff;
+      font-family: "Quicksand", sans-serif;
+      font-size: 1.1rem;
+      color: var(--ebony);
+      text-align: center;
+      font-weight: 700;
+      outline: none;
+      -moz-appearance: textfield; /* Remove spinner on Firefox */
+    }
+    /* Remove spinner on Chrome/Safari */
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--sage);
       background: #fbfdf9;
-      font-size: 1rem;
-      color: #1f2e1c;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr; /* 2x2 grid for buttons */
+      gap: 10px;
+    }
+    
+    /* On larger screens, make start button big */
+    @media (min-width: 400px) {
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      font-family: "Quicksand", sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 15px 20px;
+      border-radius: 25px;
+      transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      background-color: var(--sage);
+      color: var(--white);
+      box-shadow: 0 4px 0 var(--reseda);
+      min-width: 80px;
+      flex-grow: 1; /* Buttons fill space */
+    }
+
+    button:active {
+      transform: translateY(4px);
+      box-shadow: none;
+    }
+
+    button.ghost {
+      background-color: #fff;
+      color: var(--ebony);
+      box-shadow: 0 4px 0 var(--bone);
+      border: 2px solid var(--bone);
+    }
+    button.ghost:active {
+        box-shadow: none;
     }
 
     footer {
-      margin-top: 8px;
-      font-size: .8rem;
-      color: #4d6a46;
-      text-align: center;
+      margin-top: 25px;
+      font-size: 0.75rem;
+      color: var(--reseda);
+      opacity: 0.8;
+      font-weight: 600;
     }
+
+    /* 📱 MOBILE SPECIFIC TWEAKS */
+    @media (max-width: 380px) {
+        .card { padding: 20px; }
+        .cup { width: 50px; height: 50px; font-size: 2rem; }
+        h1 { font-size: 1.3rem; }
+        .big-time { font-size: 2.8rem; }
+    }
+
   </style>
 </head>
 
 <body>
-  <main class="card" role="main" aria-label="Matcha Study Timer">
+  <main class="card">
     <header>
-      <div class="cup" aria-hidden="true"></div>
-      <div>
-        <h1>Matcha Study Timer</h1>
-        <div class="subtitle">Study with Han Han.</div>
+      <div class="cup">🍵</div>
+      <div class="header-text">
+        <h1>Timer</h1>
+        <div class="subtitle">Stay focus with Han Han!</div>
       </div>
     </header>
 
     <section class="layout">
-      <!-- Timer -->
-      <div class="face">
-        <div class="ring">
-          <svg viewBox="0 0 120 120" aria-hidden="true">
-            <circle cx="60" cy="60" r="54" fill="none" stroke="#e8f0e5" stroke-width="10"/>
-            <defs>
-              <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="var(--matcha)"/>
-                <stop offset="100%" stop-color="var(--deep-matcha)"/>
-              </linearGradient>
-            </defs>
-            <circle id="progress" cx="60" cy="60" r="54"
-              fill="none" stroke="url(#g)" stroke-width="10"
-              stroke-linecap="round"
-              transform="rotate(-90 60 60)"
-              stroke-dasharray="339.292" stroke-dashoffset="0" />
+      <div class="timer-container">
+        <div class="ring-wrapper">
+          <svg viewBox="0 0 220 220">
+            <circle class="circle-bg" cx="110" cy="110" r="100"></circle>
+            <circle id="progress" class="circle-progress" cx="110" cy="110" r="100"></circle>
           </svg>
-          <div class="time">
-            <div class="big" id="time">25:00</div>
-            <div class="mode" id="mode">Focus</div>
+          <div class="time-display">
+            <div class="big-time" id="time">25:00</div>
+            <div class="mode-label" id="mode">Focus Mode</div>
           </div>
         </div>
       </div>
 
-      <!-- Controls -->
       <div>
-        <div class="grid" style="margin-bottom:16px">
+        <div class="settings">
           <div>
-            <label for="focusMins">Let's focus</label>
-            <input id="focusMins" type="number" min="1" max="180" value="25" />
+            <label for="focusMins">Focus</label>
+            <input id="focusMins" type="number" min="1" max="180" value="25" inputmode="numeric" />
           </div>
           <div>
-            <label for="breakMins">Break time</label>
-            <input id="breakMins" type="number" min="1" max="60" value="5" />
+            <label for="breakMins">Break</label>
+            <input id="breakMins" type="number" min="1" max="60" value="5" inputmode="numeric" />
           </div>
         </div>
-        <div class="controls" role="group" aria-label="Timer controls">
+        
+        <div class="controls">
           <button id="start">Start</button>
           <button class="ghost" id="pause">Pause</button>
           <button class="ghost" id="reset">Reset</button>
-          <button class="ghost" id="skip">Skip →</button>
+          <button class="ghost" id="skip">Skip</button>
         </div>
       </div>
     </section>
 
     <footer>
-      Study smarter – not harder. Made by Han Han Nguyen.
+      Made by Han Han Nguyen.
     </footer>
   </main>
 
@@ -284,7 +360,14 @@
     const prog = $('#progress');
     const focusInput = $('#focusMins');
     const breakInput = $('#breakMins');
-    const C = 2 * Math.PI * 54;
+    
+    // Updated Circumference logic for responsiveness
+    // Radius in SVG is set to 100
+    const RADIUS = 100;
+    const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+    // Set initial dasharray
+    prog.style.strokeDasharray = CIRCUMFERENCE;
 
     let mode = 'focus';
     let total = 25 * 60;
@@ -293,6 +376,7 @@
     let rafId = null;
     let paused = true;
 
+    // Load Settings
     const saved = JSON.parse(localStorage.getItem('matchaTimer') || '{}');
     if (saved.focus) focusInput.value = saved.focus;
     if (saved.break) breakInput.value = saved.break;
@@ -305,16 +389,18 @@
       return `${m}:${String(s).padStart(2, '0')}`;
     }
 
-    function setDash(percent) {
-      const offset = C * (1 - percent);
-      prog.style.strokeDasharray = C.toFixed(3);
-      prog.style.strokeDashoffset = offset.toFixed(3);
+    function setProgress(percent) {
+      const offset = CIRCUMFERENCE * percent; 
+      prog.style.strokeDashoffset = offset;
     }
 
     function render() {
       timeEl.textContent = fmt(remaining);
-      modeEl.textContent = mode === 'focus' ? 'Focus' : 'Break';
-      setDash(1 - (remaining / total));
+      modeEl.textContent = mode === 'focus' ? 'Focus Mode' : 'Break Time';
+      
+      // Calculate percentage for progress ring
+      const percent = 1 - (remaining / total); 
+      setProgress(percent);
     }
 
     function tick() {
@@ -322,6 +408,7 @@
       const now = performance.now();
       const elapsed = Math.floor((now - startedAt) / 1000);
       const next = Math.max(total - elapsed, 0);
+      
       if (next !== remaining) {
         remaining = next;
         render();
@@ -339,18 +426,20 @@
       paused = false;
       startedAt = performance.now() - ((total - remaining) * 1000);
       rafId = requestAnimationFrame(tick);
+      prog.style.transition = 'stroke-dashoffset 0.1s linear';
     }
 
     function pause() {
       if (paused) return;
       paused = true;
       cancelAnimationFrame(rafId);
+      prog.style.transition = 'stroke-dashoffset 0.5s ease';
     }
 
     function reset() {
       pause();
-      total = (mode === 'focus'
-        ? parseInt(focusInput.value, 10)
+      total = (mode === 'focus' 
+        ? parseInt(focusInput.value, 10) 
         : parseInt(breakInput.value, 10)) * 60;
       remaining = total;
       render();
@@ -365,8 +454,8 @@
 
     function switchMode() {
       mode = mode === 'focus' ? 'break' : 'focus';
-      total = (mode === 'focus'
-        ? parseInt(focusInput.value, 10)
+      total = (mode === 'focus' 
+        ? parseInt(focusInput.value, 10) 
         : parseInt(breakInput.value, 10)) * 60;
       remaining = total;
       render();
@@ -381,13 +470,13 @@
         const o = ctx.createOscillator();
         const g = ctx.createGain();
         o.type = 'sine';
-        o.frequency.setValueAtTime(660, ctx.currentTime);
+        o.frequency.setValueAtTime(523.25, ctx.currentTime);
         g.gain.setValueAtTime(0.0001, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.2);
+        g.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.5);
         o.connect(g).connect(ctx.destination);
         o.start();
-        o.stop(ctx.currentTime + 1.25);
+        o.stop(ctx.currentTime + 1.6);
       } catch (e) {}
     }
 
@@ -401,6 +490,7 @@
         total = (mode === 'focus' ? f : b) * 60;
         remaining = total;
         render();
+        pause();
       });
     });
 
@@ -409,8 +499,8 @@
     $('#reset').addEventListener('click', reset);
     $('#skip').addEventListener('click', skip);
 
-    setDash(0);
     render();
   </script>
 </body>
 </html>
+
