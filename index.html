@@ -46,9 +46,11 @@
   #phase { margin-top:9vh; font-size:clamp(16px, 5vmin, 34px); font-weight:800; opacity:.95; }
   #time { font-size:clamp(64px, 26vmin, 220px); font-weight:800; line-height:1.05;
           font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
-  #exit { position:absolute; bottom:5vh; padding:9px 20px; border-radius:99px; font-size:13px; font-weight:800;
+  #controls { position:absolute; bottom:5vh; display:flex; gap:8px; }
+  #controls button { padding:9px 20px; border-radius:99px; font-size:13px; font-weight:800;
           background:rgba(8,20,30,.45); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
-  #exit:hover { background:rgba(8,20,30,.7); }
+  #controls button:hover { background:rgba(8,20,30,.7); }
+  #run.paused #time { opacity:.55; }
 
   @media (max-width:320px) {
     :root { --hill:38vh; }
@@ -65,7 +67,7 @@
     #start { font-size:12px; padding:6px 28px; }
     #phase { margin-top:6vh; font-size:13px; }
     #time { font-size:clamp(48px, 28vmin, 72px); }
-    #exit { bottom:4vh; font-size:11px; padding:5px 12px; }
+    #controls { bottom:4vh; gap:6px; } #controls button { font-size:11px; padding:5px 12px; }
   }
 
   #round { position:absolute; top:10px; right:10px; min-width:24px; height:24px; padding:0 6px; border-radius:99px;
@@ -73,6 +75,7 @@
   #round[hidden] { display:none; }
   #summary { justify-content:center; gap:8px; }
   #rounds { font-size:clamp(20px, 9vmin, 56px); font-weight:800; }
+  #totalPause { opacity:.75; }
   .total { font-size:clamp(12px, 4vmin, 24px); font-weight:700; }
   #done { margin-top:6px; background:#fff; color:#1b2c4f; font-weight:800; font-size:13px; padding:7px 28px; border-radius:99px; }
 
@@ -93,7 +96,7 @@
     #start { font-size:11px; padding:4px 28px; }
     #phase { margin-top:18px; font-size:12px; }
     #time { font-size:42px; }
-    #exit { bottom:7px; font-size:10px; padding:4px 10px; }
+    #controls { bottom:7px; gap:5px; } #controls button { font-size:10px; padding:4px 10px; }
     #round { top:6px; right:6px; min-width:19px; height:19px; font-size:11px; }
     #summary { gap:3px; }
     #done { margin-top:4px; font-size:11px; padding:4px 24px; }
@@ -172,13 +175,14 @@
   <div id="round" title="Rounds done" hidden></div>
   <div id="phase">Study</div>
   <div id="time">25:00</div>
-  <button id="exit">Exit timer</button>
+  <div id="controls"><button id="pause">Pause</button><button id="exit">Exit timer</button></div>
 </main>
 
 <main class="screen" id="summary" hidden>
   <div id="rounds"></div>
   <div class="total" id="totalStudy"></div>
   <div class="total" id="totalBreak"></div>
+  <div class="total" id="totalPause" hidden></div>
   <button id="done">Done</button>
 </main>
 
@@ -256,8 +260,9 @@ function queueDings(elapsed) {
   const cycle = s + b + 2 * PAUSE;
   const at = t => ctx.currentTime + Math.max(0, t - elapsed);
   while (session.queuedUntil < elapsed + 2 * cycle) {
-    transition(ctx, at(session.queuedUntil + s));
-    transition(ctx, at(session.queuedUntil + s + PAUSE + b));
+    const q = session.queuedUntil;
+    if (q + s >= elapsed) transition(ctx, at(q + s));
+    if (q + s + PAUSE + b >= elapsed) transition(ctx, at(q + s + PAUSE + b));
     session.queuedUntil += cycle;
   }
 }
@@ -276,9 +281,11 @@ function duration(sec) {
 // tell the Mac app (does nothing in a normal browser)
 const native = msg => { try { window.webkit.messageHandlers.widget.postMessage(msg); } catch (e) {} };
 
+const clock = () => session.pausedAt || Date.now();
+
 function tick() {
   if (!session) return;
-  const elapsed = (Date.now() - session.startedAt) / 1000;
+  const elapsed = (clock() - session.startedAt) / 1000;
   const p = phaseAt(Math.floor(elapsed));
   const left = Math.ceil(p.left);
   $('phase').textContent = p.name;
@@ -287,13 +294,33 @@ function tick() {
   const done = stats(Math.floor(elapsed)).rounds;
   $('round').textContent = done;
   $('round').hidden = done === 0;
-  queueDings(elapsed);
+  if (!session.pausedAt) queueDings(elapsed);
+}
+function pause() {
+  if (!session) return;
+  if (session.pausedAt) {              // resume: slide the start forward by the time spent paused
+    const gap = Date.now() - session.pausedAt;
+    session.startedAt += gap;
+    session.paused += gap;
+    session.pausedAt = 0;
+    session.ctx = newAudio();
+    session.ctx.resume();
+    session.queuedUntil = 0;
+    $('run').classList.remove('paused');
+    $('pause').textContent = 'Pause';
+  } else {                             // pause: freeze the clock and cancel queued dings
+    session.pausedAt = Date.now();
+    session.ctx.close();
+    $('run').classList.add('paused');
+    $('pause').textContent = 'Resume';
+  }
+  tick();
 }
 function start() {
   save();
   const ctx = newAudio();
   ctx.resume();
-  session = { s:read('study') * 60, b:read('break') * 60, ctx, startedAt:Date.now(), queuedUntil:0 };
+  session = { s:read('study') * 60, b:read('break') * 60, ctx, startedAt:Date.now(), queuedUntil:0, pausedAt:0, paused:0 };
   loudDing(ctx, ctx.currentTime + 0.05);
   $('home').hidden = true; $('run').hidden = false;
   tick();
@@ -303,8 +330,10 @@ function start() {
 function exit() {
   if (!session) return;
   clearInterval(session.interval);
-  const total = stats(Math.floor((Date.now() - session.startedAt) / 1000));
-  session.ctx.close();                 // cancels the queued dings
+  const total = stats(Math.floor((clock() - session.startedAt) / 1000));
+  const paused = session.paused + (session.pausedAt ? Date.now() - session.pausedAt : 0);
+  if (!session.pausedAt) session.ctx.close();   // cancels the queued dings
+  $('run').classList.remove('paused'); $('pause').textContent = 'Pause';
   session = null;
   const ctx = newAudio();
   bell(ctx, ctx.currentTime + 0.05, 0.4, 1.5);
@@ -312,14 +341,19 @@ function exit() {
   $('rounds').textContent = total.rounds + (total.rounds === 1 ? ' round' : ' rounds');
   $('totalStudy').textContent = 'Study ' + duration(total.study);
   $('totalBreak').textContent = 'Break ' + duration(total.rest);
+  const idle = Math.floor(paused / 1000);
+  $('totalPause').textContent = 'Paused ' + duration(idle);
+  $('totalPause').hidden = idle === 0;
   $('run').hidden = true; $('summary').hidden = false;
   document.title = 'Study Timer';
 }
 $('start').onclick = start;
 $('exit').onclick = exit;
+$('pause').onclick = pause;
 $('done').onclick = () => { $('summary').hidden = true; $('home').hidden = false; native('home'); };
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') exit();
+  else if (e.key === ' ' && session) { e.preventDefault(); pause(); }
   else if (e.key === 'Enter' && !session && !$('home').hidden && e.target.tagName !== 'BUTTON') start();
 });
 document.addEventListener('visibilitychange', tick);

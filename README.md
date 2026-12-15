@@ -31,6 +31,7 @@ Install page as app**. In Edge: **⋯ → Apps → Install this site as an app**
 - Set study and break minutes, then press **Start**. A floating window pops out.
 - Closing that window sends the timer back to the desktop. It keeps running.
 - 1 ding starts a phase, 3 dings end it, with a 3-second countdown before the next.
+- **Pause** freezes the timer (Space also works); press **Resume** to continue.
 - The number at the top right counts finished rounds.
-- **Exit timer** shows your rounds, total study time and total break time.
+- **Exit timer** shows your rounds, total study time, total break time and time paused.
 - **Cmd+Q** quits the Mac app.
