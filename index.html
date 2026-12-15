@@ -67,6 +67,37 @@
     #time { font-size:clamp(48px, 28vmin, 72px); }
     #exit { bottom:4vh; font-size:11px; padding:5px 12px; }
   }
+
+  #round { position:absolute; top:10px; right:10px; min-width:24px; height:24px; padding:0 6px; border-radius:99px;
+           display:flex; align-items:center; justify-content:center; background:#fff; color:#1b2c4f; font-size:13px; font-weight:800; }
+  #round[hidden] { display:none; }
+  #summary { justify-content:center; gap:8px; }
+  #rounds { font-size:clamp(20px, 9vmin, 56px); font-weight:800; }
+  .total { font-size:clamp(12px, 4vmin, 24px); font-weight:700; }
+  #done { margin-top:6px; background:#fff; color:#1b2c4f; font-weight:800; font-size:13px; padding:7px 28px; border-radius:99px; }
+
+  /* desktop-widget size */
+  @media (max-width:200px) {
+    :root { --hill:26vh; }
+    .cow { width:26px; right:5%; }
+    .moo { display:none; }
+    #home { gap:5px; padding:8px 8px 0; }
+    h1 { font-size:12px; }
+    .pickers { flex-direction:column; gap:4px; }
+    .picker { display:flex; align-items:center; width:148px; padding:3px 5px 3px 8px; border-radius:10px; text-align:left; }
+    .picker label { width:36px; }
+    .unit { display:none; }
+    .row { flex:1; margin:0; }
+    .row input { font-size:18px; }
+    .step { width:21px; height:21px; font-size:13px; }
+    #start { font-size:11px; padding:4px 28px; }
+    #phase { margin-top:18px; font-size:12px; }
+    #time { font-size:42px; }
+    #exit { bottom:7px; font-size:10px; padding:4px 10px; }
+    #round { top:6px; right:6px; min-width:19px; height:19px; font-size:11px; }
+    #summary { gap:3px; }
+    #done { margin-top:4px; font-size:11px; padding:4px 24px; }
+  }
 </style>
 </head>
 <body>
@@ -118,7 +149,7 @@
   <h1>Study Timer</h1>
   <div class="pickers">
     <div class="picker">
-      <label for="study">Study (min)</label>
+      <label for="study">Study<span class="unit"> (min)</span></label>
       <div class="row">
         <button class="step" data-for="study" data-d="-5" aria-label="Less study time">−</button>
         <input id="study" inputmode="numeric" value="25">
@@ -126,7 +157,7 @@
       </div>
     </div>
     <div class="picker">
-      <label for="break">Break (min)</label>
+      <label for="break">Break<span class="unit"> (min)</span></label>
       <div class="row">
         <button class="step" data-for="break" data-d="-1" aria-label="Less break time">−</button>
         <input id="break" inputmode="numeric" value="5">
@@ -138,9 +169,17 @@
 </main>
 
 <main class="screen" id="run" hidden>
+  <div id="round" title="Rounds done" hidden></div>
   <div id="phase">Study</div>
   <div id="time">25:00</div>
   <button id="exit">Exit timer</button>
+</main>
+
+<main class="screen" id="summary" hidden>
+  <div id="rounds"></div>
+  <div class="total" id="totalStudy"></div>
+  <div class="total" id="totalBreak"></div>
+  <button id="done">Done</button>
 </main>
 
 <script>
@@ -172,8 +211,10 @@ for (const id in LIMITS) $(id).onchange = save;
 /* ---------- sound ----------
    Sounds are queued ahead on the audio clock, so they still play on time
    when you are in another window and page timers are slowed down.
-     study over  -> 3 slow dings, then the break starts
-     break over  -> 3 slow beeps + 1 loud ding, then study starts        */
+     a phase ends    -> 3 dings
+     then            -> 3, 2, 1 beeps
+     a phase starts  -> 1 loud ding
+   All of it fits in the 5-second pause between study and break.         */
 function tone(ctx, freq, when, vol, length) {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.value = freq;
@@ -188,11 +229,11 @@ function bell(ctx, when, vol, length) {          // tone + overtone
   tone(ctx, 987.77 * 2.76, when, vol * 0.22, length * 0.6);
 }
 const loudDing = (ctx, when) => bell(ctx, when, 0.8, 1.4);
-// both of these are spread out to fill the 5-second pause between phases
-const studyOver = (ctx, when) => [0, 1.7, 3.4].forEach(d => bell(ctx, when + d, 0.6, 1.5));
-function breakOver(ctx, when) {                  // slow 3, 2, 1 ... then the loud ding
-  [0, 1.2, 2.4].forEach(d => tone(ctx, 660, when + d, 0.45, 0.4));
-  loudDing(ctx, when + 3.6);
+// at = the moment a phase ends; the next one starts PAUSE seconds later
+function transition(ctx, at) {
+  [0, 0.7, 1.4].forEach(d => bell(ctx, at + d, 0.6, 0.9));
+  [2, 3, 4].forEach(d => tone(ctx, 660, at + d, 0.45, 0.3));
+  loudDing(ctx, at + PAUSE);
 }
 const newAudio = () => new (window.AudioContext || window.webkitAudioContext)();
 
@@ -215,11 +256,26 @@ function queueDings(elapsed) {
   const cycle = s + b + 2 * PAUSE;
   const at = t => ctx.currentTime + Math.max(0, t - elapsed);
   while (session.queuedUntil < elapsed + 2 * cycle) {
-    studyOver(ctx, at(session.queuedUntil + s));
-    breakOver(ctx, at(session.queuedUntil + s + PAUSE + b));
+    transition(ctx, at(session.queuedUntil + s));
+    transition(ctx, at(session.queuedUntil + s + PAUSE + b));
     session.queuedUntil += cycle;
   }
 }
+// rounds finished (study + break) and seconds actually spent in each
+function stats(elapsed) {
+  const { s, b } = session;
+  const cycle = s + b + 2 * PAUSE, full = Math.floor(elapsed / cycle), into = elapsed % cycle;
+  return { rounds: Math.floor((elapsed + PAUSE) / cycle),
+           study: full * s + Math.min(into, s),
+           rest: full * b + Math.max(0, Math.min(into - s - PAUSE, b)) };
+}
+function duration(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60;
+  return h ? h + 'h ' + m + 'm' : m ? m + 'm' + (x ? ' ' + x + 's' : '') : x + 's';
+}
+// tell the Mac app (does nothing in a normal browser)
+const native = msg => { try { window.webkit.messageHandlers.widget.postMessage(msg); } catch (e) {} };
+
 function tick() {
   if (!session) return;
   const elapsed = (Date.now() - session.startedAt) / 1000;
@@ -228,6 +284,9 @@ function tick() {
   $('phase').textContent = p.name;
   $('time').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
   document.title = $('time').textContent + ' · ' + p.name;
+  const done = stats(Math.floor(elapsed)).rounds;
+  $('round').textContent = done;
+  $('round').hidden = done === 0;
   queueDings(elapsed);
 }
 function start() {
@@ -239,23 +298,29 @@ function start() {
   $('home').hidden = true; $('run').hidden = false;
   tick();
   session.interval = setInterval(tick, 250);
+  native('pop');
 }
 function exit() {
   if (!session) return;
   clearInterval(session.interval);
+  const total = stats(Math.floor((Date.now() - session.startedAt) / 1000));
   session.ctx.close();                 // cancels the queued dings
   session = null;
   const ctx = newAudio();
   bell(ctx, ctx.currentTime + 0.05, 0.4, 1.5);
   setTimeout(() => ctx.close(), 2500);
-  $('run').hidden = true; $('home').hidden = false;
+  $('rounds').textContent = total.rounds + (total.rounds === 1 ? ' round' : ' rounds');
+  $('totalStudy').textContent = 'Study ' + duration(total.study);
+  $('totalBreak').textContent = 'Break ' + duration(total.rest);
+  $('run').hidden = true; $('summary').hidden = false;
   document.title = 'Study Timer';
 }
 $('start').onclick = start;
 $('exit').onclick = exit;
+$('done').onclick = () => { $('summary').hidden = true; $('home').hidden = false; };
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') exit();
-  else if (e.key === 'Enter' && !session && e.target.tagName !== 'BUTTON') start();
+  else if (e.key === 'Enter' && !session && !$('home').hidden && e.target.tagName !== 'BUTTON') start();
 });
 document.addEventListener('visibilitychange', tick);
 </script>
