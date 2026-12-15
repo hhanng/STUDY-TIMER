@@ -317,7 +317,7 @@ function exit() {
 }
 $('start').onclick = start;
 $('exit').onclick = exit;
-$('done').onclick = () => { $('summary').hidden = true; $('home').hidden = false; };
+$('done').onclick = () => { $('summary').hidden = true; $('home').hidden = false; native('home'); };
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') exit();
   else if (e.key === 'Enter' && !session && !$('home').hidden && e.target.tagName !== 'BUTTON') start();

@@ -1,5 +1,5 @@
 // Study Timer window (JavaScript for Automation). One window, two modes:
-//   desktop - widget-sized, sits on the wallpaper under your other windows
+//   desktop - widget-sized, sits above the desktop widgets, under your other windows
 //   float   - bigger, stays on top; closing it goes back to the desktop (timer keeps running)
 ObjC.import('Cocoa');
 ObjC.import('WebKit');
@@ -8,7 +8,7 @@ ObjC.import('CoreGraphics');
 // default desktop spot, as fractions of the screen (drag the widget to change it)
 const SPOT = { x: 0.10, y: 0.11 };
 const MODES = {
-  desktop: { w: 164, h: 164, level: -2147483602, behavior: 1 | 16 | 64, save: 'StudyTimerDesktop' },
+  desktop: { w: 164, h: 164, level: -1, behavior: 1 | 16 | 64, save: 'StudyTimerDesktop' },
   float:   { w: 230, h: 190, level: 3,           behavior: 1,           save: 'StudyTimerFloat' }
 };
 
@@ -63,15 +63,24 @@ function run(argv) {
 
   ObjC.registerSubclass({
     name: 'StudyTimerDelegate',
-    protocols: ['NSWindowDelegate', 'WKScriptMessageHandler', 'NSApplicationDelegate'],
+    protocols: ['NSWindowDelegate'],
     methods: {
       'windowShouldClose:': { types: ['bool', ['id']], implementation: function () { setMode('desktop'); return false; } },
       'windowDidMove:': { types: ['void', ['id']], implementation: function () { if (mode) win.saveFrameUsingName($(MODES[mode].save)); } },
-      'userContentController:didReceiveScriptMessage:': { types: ['void', ['id', 'id']], implementation: function () { setMode('float'); } },
+      'userContentController:didReceiveScriptMessage:': { types: ['void', ['id', 'id']], implementation: function (controller, message) { setMode(ObjC.unwrap(message.body) === 'home' ? 'desktop' : 'float'); } },
       'applicationShouldHandleReopen:hasVisibleWindows:': { types: ['bool', ['id', 'bool']], implementation: function () { setMode('float'); return false; } }
     }
   });
   const delegate = $.StudyTimerDelegate.alloc.init;
+
+  // the web view swallows the mouse, so a clear strip along the top is the drag handle
+  ObjC.registerSubclass({
+    name: 'StudyTimerDragStrip',
+    superclass: 'NSView',
+    methods: {
+      'mouseDown:': { types: ['void', ['id']], implementation: function (event) { win.performWindowDragWithEvent(event); } }
+    }
+  });
 
   const frame = $.NSMakeRect(0, 0, MODES.desktop.w, MODES.desktop.h);
   const style = $.NSWindowStyleMaskTitled | $.NSWindowStyleMaskClosable | $.NSWindowStyleMaskFullSizeContentView;
@@ -89,6 +98,9 @@ function run(argv) {
   const url = $.NSURL.fileURLWithPath($(argv[0]));
   web.loadFileURLAllowingReadAccessToURL(url, url.URLByDeletingLastPathComponent);
   win.contentView = web;
+  const strip = $.StudyTimerDragStrip.alloc.initWithFrame($.NSMakeRect(0, 0, MODES.desktop.w, 20));
+  strip.autoresizingMask = 2; // stretch with the window
+  web.addSubview(strip);
   win.delegate = delegate;
   app.delegate = delegate;
 
