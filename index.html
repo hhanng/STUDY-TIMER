@@ -152,23 +152,28 @@ document.querySelectorAll('.step').forEach(b => b.onclick = () => {
 for (const id in LIMITS) $(id).onchange = save;
 
 /* ---------- sound ----------
-   Dings are queued ahead on the audio clock, so they still play on time
-   when the screen is off and page timers are slowed down. */
-const RISE = [659.25, 987.77];   // study begins
-const FALL = [987.77, 659.25];   // break begins / exit
-
-function ding(ctx, notes, when) {
-  notes.forEach((f, i) => {
-    const t = when + i * 0.28;
-    [[1, 0.35], [2.76, 0.07]].forEach(([mult, vol]) => {   // bell: tone + overtone
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = f * mult;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
-      o.connect(g).connect(ctx.destination);
-      o.start(t); o.stop(t + 1.9);
-    });
+   Sounds are queued ahead on the audio clock, so they still play on time
+   when you are in another window and page timers are slowed down.
+     study over  -> 3 dings
+     break over  -> 3-second countdown beeps, then 1 loud ding           */
+function tone(ctx, freq, when, vol, length) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(vol, when + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + length);
+  o.connect(g).connect(ctx.destination);
+  o.start(when); o.stop(when + length + 0.05);
+}
+function bell(ctx, when, vol, length) {          // tone + overtone
+  tone(ctx, 987.77, when, vol, length);
+  tone(ctx, 987.77 * 2.76, when, vol * 0.22, length * 0.6);
+}
+const loudDing = (ctx, when) => bell(ctx, when, 0.8, 2.5);
+const threeDings = (ctx, when) => [0, 0.6, 1.2].forEach(d => bell(ctx, when + d, 0.6, 1.2));
+function countdown(ctx, end) {                   // beeps at 3, 2 and 1 seconds left
+  [3, 2, 1].forEach(k => {
+    if (end - k >= ctx.currentTime) tone(ctx, 660, end - k, 0.45, 0.25);
   });
 }
 const newAudio = () => new (window.AudioContext || window.webkitAudioContext)();
@@ -187,7 +192,9 @@ function queueDings(elapsed) {
   while (session.queuedUntil < elapsed + 2 * (s + b)) {
     const inCycle = session.queuedUntil % (s + b);
     const next = session.queuedUntil + (inCycle === 0 ? s : b);
-    ding(ctx, inCycle === 0 ? FALL : RISE, ctx.currentTime + Math.max(0, next - elapsed));
+    const when = ctx.currentTime + Math.max(0, next - elapsed);
+    if (inCycle === 0) threeDings(ctx, when);
+    else { countdown(ctx, when); loudDing(ctx, when); }
     session.queuedUntil = next;
   }
 }
@@ -206,7 +213,7 @@ function start() {
   const ctx = newAudio();
   ctx.resume();
   session = { s:read('study') * 60, b:read('break') * 60, ctx, startedAt:Date.now(), queuedUntil:0 };
-  ding(ctx, RISE, ctx.currentTime + 0.05);
+  loudDing(ctx, ctx.currentTime + 0.05);
   $('home').hidden = true; $('run').hidden = false;
   tick();
   session.interval = setInterval(tick, 250);
@@ -217,7 +224,7 @@ function exit() {
   session.ctx.close();                 // cancels the queued dings
   session = null;
   const ctx = newAudio();
-  ding(ctx, FALL, ctx.currentTime + 0.05);
+  bell(ctx, ctx.currentTime + 0.05, 0.4, 1.5);
   setTimeout(() => ctx.close(), 2500);
   $('run').hidden = true; $('home').hidden = false;
   document.title = 'Study Timer';
