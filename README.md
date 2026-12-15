@@ -16,6 +16,8 @@ break minutes, lock in, and let the dings tell you when to switch.
 
 Works on Apple Silicon and Intel Macs. No Xcode or other installs needed.
 
+Step-by-step guide with pictures: **https://vuhanhan.com/study-timer-app/**
+
 ## Windows or any other computer
 
 Open the web version: **https://vuhanhan.com/STUDY-TIMER/**
