@@ -49,6 +49,24 @@
   #exit { position:absolute; bottom:5vh; padding:9px 20px; border-radius:99px; font-size:13px; font-weight:800;
           background:rgba(8,20,30,.45); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
   #exit:hover { background:rgba(8,20,30,.7); }
+
+  @media (max-width:320px) {
+    :root { --hill:38vh; }
+    .cow, .moo { width:36px; right:6%; }
+    .moo { font-size:9px; bottom:calc(var(--hill) * .955 - 13px); }
+    #home { gap:6px; padding:6px 8px 0; }
+    h1 { font-size:14px; }
+    .pickers { gap:6px; }
+    .picker { width:104px; padding:5px 6px; border-radius:12px; }
+    .picker label { font-size:10px; }
+    .row { margin-top:2px; }
+    .row input { font-size:22px; }
+    .step { width:22px; height:22px; font-size:14px; }
+    #start { font-size:12px; padding:6px 28px; }
+    #phase { margin-top:6vh; font-size:13px; }
+    #time { font-size:clamp(48px, 28vmin, 72px); }
+    #exit { bottom:4vh; font-size:11px; padding:5px 12px; }
+  }
 </style>
 </head>
 <body>
@@ -154,8 +172,8 @@ for (const id in LIMITS) $(id).onchange = save;
 /* ---------- sound ----------
    Sounds are queued ahead on the audio clock, so they still play on time
    when you are in another window and page timers are slowed down.
-     study over  -> 3 dings
-     break over  -> 3-second countdown beeps, then 1 loud ding           */
+     study over  -> 3 slow dings, then the break starts
+     break over  -> 3 slow beeps + 1 loud ding, then study starts        */
 function tone(ctx, freq, when, vol, length) {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.value = freq;
@@ -169,33 +187,37 @@ function bell(ctx, when, vol, length) {          // tone + overtone
   tone(ctx, 987.77, when, vol, length);
   tone(ctx, 987.77 * 2.76, when, vol * 0.22, length * 0.6);
 }
-const loudDing = (ctx, when) => bell(ctx, when, 0.8, 2.5);
-const threeDings = (ctx, when) => [0, 0.6, 1.2].forEach(d => bell(ctx, when + d, 0.6, 1.2));
-function countdown(ctx, end) {                   // beeps at 3, 2 and 1 seconds left
-  [3, 2, 1].forEach(k => {
-    if (end - k >= ctx.currentTime) tone(ctx, 660, end - k, 0.45, 0.25);
-  });
+const loudDing = (ctx, when) => bell(ctx, when, 0.8, 1.4);
+// both of these are spread out to fill the 5-second pause between phases
+const studyOver = (ctx, when) => [0, 1.7, 3.4].forEach(d => bell(ctx, when + d, 0.6, 1.5));
+function breakOver(ctx, when) {                  // slow 3, 2, 1 ... then the loud ding
+  [0, 1.2, 2.4].forEach(d => tone(ctx, 660, when + d, 0.45, 0.4));
+  loudDing(ctx, when + 3.6);
 }
 const newAudio = () => new (window.AudioContext || window.webkitAudioContext)();
 
 /* ---------- timer ---------- */
 let session = null;
 
+const PAUSE = 5;   // seconds between phases, while the sounds play
+// one cycle: study, pause, break, pause
 function phaseAt(sec) {
   const { s, b } = session;
-  const into = sec % (s + b);
-  return into < s ? { name:'Study', left:s - into } : { name:'Break', left:s + b - into };
+  const into = sec % (s + b + 2 * PAUSE);
+  if (into < s) return { name:'Study', left:s - into };
+  if (into < s + PAUSE) return { name:'Break', left:b };              // waiting to start
+  if (into < s + PAUSE + b) return { name:'Break', left:s + PAUSE + b - into };
+  return { name:'Study', left:s };                                    // waiting to start
 }
-// queue the next transitions (study -> break -> study ...)
+// queue the sounds for the coming cycles
 function queueDings(elapsed) {
   const { s, b, ctx } = session;
-  while (session.queuedUntil < elapsed + 2 * (s + b)) {
-    const inCycle = session.queuedUntil % (s + b);
-    const next = session.queuedUntil + (inCycle === 0 ? s : b);
-    const when = ctx.currentTime + Math.max(0, next - elapsed);
-    if (inCycle === 0) threeDings(ctx, when);
-    else { countdown(ctx, when); loudDing(ctx, when); }
-    session.queuedUntil = next;
+  const cycle = s + b + 2 * PAUSE;
+  const at = t => ctx.currentTime + Math.max(0, t - elapsed);
+  while (session.queuedUntil < elapsed + 2 * cycle) {
+    studyOver(ctx, at(session.queuedUntil + s));
+    breakOver(ctx, at(session.queuedUntil + s + PAUSE + b));
+    session.queuedUntil += cycle;
   }
 }
 function tick() {

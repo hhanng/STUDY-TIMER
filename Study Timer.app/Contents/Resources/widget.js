@@ -17,7 +17,7 @@ function run(argv) {
     }
   });
 
-  const frame = $.NSMakeRect(0, 0, 420, 340);
+  const frame = $.NSMakeRect(0, 0, 230, 190);
   const style = $.NSWindowStyleMaskTitled | $.NSWindowStyleMaskClosable |
                 $.NSWindowStyleMaskMiniaturizable | $.NSWindowStyleMaskResizable;
   const win = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(frame, style, $.NSBackingStoreBuffered, false);
@@ -25,7 +25,7 @@ function run(argv) {
   win.titlebarAppearsTransparent = true;
   win.titleVisibility = 1; // hidden
   win.backgroundColor = $.NSColor.colorWithSRGBRedGreenBlueAlpha(35 / 255, 58 / 255, 102 / 255, 1);
-  win.contentMinSize = $.NSMakeSize(360, 300);
+  win.contentMinSize = $.NSMakeSize(220, 180);
   win.level = 3;              // float above other windows
   win.collectionBehavior = 1; // show on every desktop Space
 
@@ -47,7 +47,7 @@ function run(argv) {
   app.mainMenu = bar;
 
   win.center;
-  win.setFrameAutosaveName($('StudyTimerWindow')); // remember where you put it
+  win.setFrameAutosaveName($('StudyTimerMini')); // remember where you put it
   win.makeKeyAndOrderFront(null);
   app.activateIgnoringOtherApps(true);
   app.run;
